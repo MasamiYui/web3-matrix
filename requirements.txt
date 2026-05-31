@@ -1,0 +1,15 @@
+# Web 界面（python -m web.app）：
+flask>=3.0.0
+
+# 方案二（DuckDB + AWS 公开数据，零云费用）只需要这一个：
+duckdb>=1.0.0
+
+# 方案一（BigQuery）需要以下两个；只用方案二可不装：
+google-cloud-bigquery>=3.25.0
+google-cloud-storage>=2.18.0
+
+# 教学模块 edu/（钱包生成器）需要；地址查看器仅用 stdlib：
+mnemonic>=0.21
+ecdsa>=0.19
+base58>=2.1
+pycryptodome>=3.20

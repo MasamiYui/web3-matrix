@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>web3-matrix · 链上地址提取</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">⛓️</span>
+      <div>
+        <h1>web3-matrix</h1>
+        <p data-i18n="brand_sub">提取比特币 / 以太坊上发生过交易的地址</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="lang-toggle" id="theme" title="主题"><span id="theme-icon">🌙</span></button>
+      <button class="lang-toggle" id="lang"><span id="lang-label">EN</span></button>
+      <a class="ghost-btn" data-i18n="nav_source" href="https://registry.opendata.aws/aws-public-blockchain/" target="_blank">数据源</a>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="extract" data-i18n="tab_extract">地址提取</button>
+    <button class="tab" data-tab="edu" data-i18n="tab_edu">钱包工具 · 教学</button>
+  </nav>
+
+  <main class="layout" id="page-extract">
+    <!-- 配置面板 -->
+    <section class="card config">
+      <h2 data-i18n="cfg_title">提取配置</h2>
+
+      <label class="field-label" data-i18n="f_chain">链</label>
+      <div class="segment" id="chain">
+        <button class="seg active" data-val="eth"><span data-i18n="chain_eth">⟠ 以太坊 ETH</span></button>
+        <button class="seg" data-val="btc"><span data-i18n="chain_btc">₿ 比特币 BTC</span></button>
+      </div>
+
+      <label class="field-label" data-i18n="f_engine">数据源</label>
+      <div class="engine-grid" id="engine">
+        <button class="engine active" data-val="duck">
+          <span class="engine-title" data-i18n="eng_duck_title">DuckDB · AWS 公开数据</span>
+          <span class="badge-free" data-i18n="eng_duck_badge">免费 · 无需账号</span>
+          <span class="engine-desc" data-i18n="eng_duck_desc">本机直接读取公开 Parquet，零云费用</span>
+        </button>
+        <button class="engine" data-val="bigquery">
+          <span class="engine-title" data-i18n="eng_bq_title">BigQuery</span>
+          <span class="badge-paid" data-i18n="eng_bq_badge">需 Google 账号</span>
+          <span class="engine-desc" data-i18n="eng_bq_desc">查询更快，按扫描量计费 / 免费额度</span>
+        </button>
+      </div>
+
+      <div class="field" id="variant-field">
+        <label class="field-label" data-i18n="f_variant">账户类型（仅 ETH）</label>
+        <div class="segment small" id="variant">
+          <button class="seg active" data-val="default" data-i18n="var_addr">仅地址</button>
+          <button class="seg" data-val="typed" data-i18n="var_typed">区分 EOA / 合约</button>
+        </div>
+      </div>
+
+      <label class="field-label" data-i18n="f_range">时间范围</label>
+      <div class="presets" id="presets">
+        <button class="chip" data-preset="7" data-i18n="p7">近 7 天</button>
+        <button class="chip" data-preset="30" data-i18n="p30">近 30 天</button>
+        <button class="chip" data-preset="year2024" data-i18n="py2024">2024 全年</button>
+        <button class="chip active" data-preset="all" data-i18n="pall">全量</button>
+      </div>
+      <div class="date-row">
+        <div class="date-col">
+          <label data-i18n="d_start">起始日期</label>
+          <input type="date" id="start_date" />
+        </div>
+        <div class="date-col">
+          <label data-i18n="d_end">结束日期（不含）</label>
+          <input type="date" id="end_date" />
+        </div>
+      </div>
+      <p class="hint" data-i18n="range_hint">全量会扫描很多数据、较慢，建议先选一段时间试跑。</p>
+
+      <div class="two-col">
+        <div class="field">
+          <label class="field-label" data-i18n="f_format">输出格式</label>
+          <div class="segment small" id="format">
+            <button class="seg active" data-val="csv">CSV</button>
+            <button class="seg" data-val="parquet">Parquet</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="field-label" data-i18n="f_mode">模式</label>
+          <div class="segment small" id="mode">
+            <button class="seg active" data-val="export" data-i18n="mode_export">导出文件</button>
+            <button class="seg" data-val="count" data-i18n="mode_count">只统计数量</button>
+          </div>
+        </div>
+      </div>
+
+      <details class="advanced">
+        <summary data-i18n="advanced">高级选项</summary>
+        <div class="adv-grid">
+          <div class="field">
+            <label data-i18n="adv_threads">DuckDB 线程数</label>
+            <input type="number" id="threads" min="1" data-i18n-ph="ph_auto" placeholder="自动" />
+          </div>
+          <div class="field">
+            <label data-i18n="adv_mem">DuckDB 内存上限</label>
+            <input type="text" id="memory_limit" value="4GB" />
+          </div>
+          <div class="field bq-only" style="display:none">
+            <label data-i18n="adv_project">BigQuery 项目 ID</label>
+            <input type="text" id="project" placeholder="my-gcp-project" />
+          </div>
+        </div>
+      </details>
+
+      <label class="notify-row">
+        <input type="checkbox" id="notify" checked />
+        <span data-i18n="notify_label">完成后提醒（桌面通知 + 提示音）</span>
+      </label>
+
+      <button class="run-btn" id="run" data-i18n="run_btn">开始提取</button>
+    </section>
+
+    <!-- 结果面板 -->
+    <section class="side">
+      <div class="card stats">
+        <h2 data-i18n="stats_title">汇总</h2>
+        <div class="stats-grid">
+          <div class="stat"><div class="sv" id="stat-addr">0</div><div class="sl" data-i18n="stats_addr">累计去重地址</div></div>
+          <div class="stat"><div class="sv" id="stat-files">0</div><div class="sl" data-i18n="stats_files">结果文件</div></div>
+          <div class="stat"><div class="sv" id="stat-disk">0</div><div class="sl" data-i18n="stats_disk">磁盘占用</div></div>
+        </div>
+      </div>
+
+      <div class="card current" id="current">
+        <h2 data-i18n="cur_title">当前任务</h2>
+        <div class="empty" id="current-empty" data-i18n="cur_empty">还没有任务。配置好后点「开始提取」。</div>
+        <div class="job-detail" id="current-detail" style="display:none">
+          <div class="status-row">
+            <span class="status-badge" id="status-badge">运行中</span>
+            <span class="status-right">
+              <button class="cancel-btn" id="cancel-btn" style="display:none" data-i18n="cancel">取消</button>
+              <span class="elapsed" id="elapsed">0.0s</span>
+            </span>
+          </div>
+          <div class="bar" id="bar"><div class="bar-fill"></div></div>
+          <p class="job-msg" id="job-msg"></p>
+          <div class="result" id="result" style="display:none">
+            <div class="count-big"><span id="count-num">0</span><small id="count-unit" data-i18n="result_unit">个去重地址</small></div>
+            <div class="stats-grid" id="stats-grid" style="display:none"></div>
+            <div class="result-meta" id="result-meta"></div>
+            <button class="download-btn" id="download" data-i18n="download_btn" style="display:none">⬇ 下载结果文件</button>
+          </div>
+          <div class="error-box" id="error-box" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="card merge">
+        <div class="merge-head">
+          <h2><span data-i18n="merge_title">合并去重</span> <span class="sub" data-i18n="merge_sub">跨多个结果文件去重为一个</span></h2>
+          <div class="merge-tools">
+            <button class="link-btn" id="sel-all" data-i18n="sel_all">全选</button>
+            <button class="link-btn" id="sel-clear" data-i18n="sel_clear">清空</button>
+          </div>
+        </div>
+        <ul class="job-list" id="merge-list"><li class="empty" data-i18n="merge_empty">先成功导出至少一个文件</li></ul>
+        <div class="merge-foot">
+          <div class="segment small" id="merge-format">
+            <button class="seg active" data-val="csv">CSV</button>
+            <button class="seg" data-val="parquet">Parquet</button>
+          </div>
+          <button class="merge-btn" id="merge-run" disabled data-i18n="merge_btn_0">合并所选并下载</button>
+        </div>
+      </div>
+
+      <div class="card history">
+        <h2 data-i18n="hist_title">最近任务</h2>
+        <ul class="job-list" id="job-list"><li class="empty" data-i18n="hist_empty">暂无记录</li></ul>
+      </div>
+    </section>
+  </main>
+
+  <main class="layout-edu" id="page-edu" style="display:none">
+    <div class="edu-banner" data-i18n="edu_banner">
+      ⚠️ 这些是教学/自用工具：钱包生成只产生属于你自己的新钱包；地址查看只读公开数据。
+      不会、也不应把它们与资金地址库做匹配——那属于盗窃。
+    </div>
+
+    <div class="edu-grid">
+      <!-- 钱包生成器 -->
+      <section class="card">
+        <h2 data-i18n="wg_title">钱包生成器</h2>
+        <p class="hint" data-i18n="wg_desc">为你自己生成一个全新的 BIP-39/44 钱包（纯本地）。</p>
+
+        <label class="field-label" data-i18n="wg_words">助记词长度</label>
+        <div class="segment small" id="wg-words">
+          <button class="seg active" data-val="12">12 词</button>
+          <button class="seg" data-val="24">24 词</button>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label class="field-label" data-i18n="wg_count">派生地址数</label>
+            <input type="number" id="wg-count" min="1" max="20" value="1" />
+          </div>
+          <div class="field">
+            <label class="field-label" data-i18n="wg_pass">passphrase（可选）</label>
+            <input type="text" id="wg-pass" placeholder="" />
+          </div>
+        </div>
+
+        <button class="run-btn" id="wg-run" data-i18n="wg_btn">生成新钱包</button>
+
+        <div class="wg-result" id="wg-result" style="display:none">
+          <div class="warn-box" data-i18n="wg_warn">⚠️ 助记词即全部控制权，请离线安全保存，切勿外泄或输入他人助记词。</div>
+          <div class="kv"><span class="k" data-i18n="wg_mnemonic">助记词</span>
+            <code class="mono" id="wg-mnemonic"></code>
+            <button class="copybtn" data-copy="wg-mnemonic" data-i18n="copy">复制</button></div>
+          <div id="wg-accounts"></div>
+        </div>
+      </section>
+
+      <div class="edu-side">
+        <!-- 地址查看器 -->
+        <section class="card">
+          <h2 data-i18n="av_title">地址查看器</h2>
+          <p class="hint" data-i18n="av_desc">只读查询任意地址的公开余额 / 交易数。</p>
+          <input type="text" id="av-addr" placeholder="0x… / 1… / bc1…" />
+          <button class="run-btn" id="av-run" data-i18n="av_btn">查询</button>
+          <div class="av-result" id="av-result" style="display:none"></div>
+        </section>
+
+        <!-- 密钥空间演示 -->
+        <section class="card">
+          <h2 data-i18n="ks_title">密钥空间演示</h2>
+          <p class="hint" data-i18n="ks_desc">为什么"猜助记词"偷不了钱包——熵越大，碰撞越不可能。</p>
+          <button class="run-btn" id="ks-run" data-i18n="ks_btn">运行演示</button>
+          <div class="ks-result" id="ks-result" style="display:none"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span data-i18n="foot">本地工具 · 数据来自</span>
+    <code>bigquery-public-data</code> <span data-i18n="foot_and">与</span> <code>s3://aws-public-blockchain</code>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

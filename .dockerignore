@@ -1,0 +1,14 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+*.egg-info
+build
+dist
+.pytest_cache
+.playwright-mcp
+output/*
+!output/.gitkeep
+tests
+*.png

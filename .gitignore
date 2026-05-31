@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Credentials — never commit
+*.json
+!sql/**/*.json
+service-account*.json
+gcp-key*.json
+
+# Output data
+output/*
+!output/.gitkeep
+
+# Env
+.env
+
+# Playwright / 截图
+.playwright-mcp/
+ui-*.png

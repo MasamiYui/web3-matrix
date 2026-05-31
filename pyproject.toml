@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "web3-matrix"
+version = "0.1.0"
+description = "从公开数据集提取 BTC/ETH 交易过的地址；含合并去重、Web 界面与钱包教学工具"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+
+# 核心：免费的 DuckDB 提取路线 + Web 界面
+dependencies = [
+    "duckdb>=1.0.0",
+    "flask>=3.0.0",
+]
+
+[project.optional-dependencies]
+# 方案一：BigQuery 引擎
+bigquery = [
+    "google-cloud-bigquery>=3.25.0",
+    "google-cloud-storage>=2.18.0",
+]
+# 教学模块：钱包生成器（地址查看器仅用 stdlib）
+edu = [
+    "mnemonic>=0.21",
+    "ecdsa>=0.19",
+    "base58>=2.1",
+    "pycryptodome>=3.20",
+]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+web3-matrix = "web.app:main"          # 启动 Web 界面
+w3m-extract = "extract.__main__:main" # BigQuery 提取
+w3m-duck = "extract.duck:main"        # DuckDB/AWS 提取
+w3m-merge = "extract.merge:main"      # 合并去重
+
+[tool.setuptools]
+packages = ["extract", "web", "edu"]
+
+[tool.setuptools.package-data]
+web = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
